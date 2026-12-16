@@ -1,0 +1,127 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* iOS 安全区：由 index.html 的 viewport-fit=cover 激活，画布可覆盖 */
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+
+    --background: 46 52% 92%;
+    --foreground: 203 36% 20%;
+    --card: 45 60% 96%;
+    --card-foreground: 203 36% 20%;
+    --popover: 45 60% 96%;
+    --popover-foreground: 203 36% 20%;
+    --primary: 203 36% 24%;
+    --primary-foreground: 46 52% 96%;
+    --secondary: 41 40% 84%;
+    --secondary-foreground: 203 36% 20%;
+    --muted: 41 40% 88%;
+    --muted-foreground: 201 12% 41%;
+    --accent: 22 75% 63%;
+    --accent-foreground: 203 36% 16%;
+    --destructive: 14 62% 51%;
+    --destructive-foreground: 46 52% 96%;
+    --border: 41 30% 78%;
+    --input: 41 30% 78%;
+    --ring: 22 75% 55%;
+    --radius: 1rem;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    height: 100%;
+  }
+
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    font-size: 17px;
+    line-height: 1.6;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  @media (min-width: 768px) {
+    body { font-size: 18px; }
+  }
+
+  #root { height: 100%; }
+
+  ::selection {
+    background: #E9C46A;
+    color: #264653;
+  }
+
+  :focus-visible {
+    outline: 3px solid #E8875B;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  /* App 固定视口：整页不滚，只有内容区滚动 */
+  .app-shell {
+    height: 100dvh;
+    padding-top: var(--sat);
+    padding-bottom: var(--sab);
+  }
+
+  .app-scroll {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+  }
+
+  .paper-card {
+    @apply bg-cream rounded-3xl border border-[#E2D8BE] shadow-[0_2px_0_0_#E2D8BE,0_12px_32px_-16px_rgba(38,70,83,0.25)];
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-teal text-paper font-bold text-lg px-8 py-4 min-h-[56px] cursor-pointer select-none
+      transition-all duration-200 ease-out
+      hover:bg-tealsoft hover:-translate-y-0.5
+      active:translate-y-0 active:scale-[0.98]
+      disabled:opacity-40 disabled:pointer-events-none;
+  }
+
+  .btn-coral {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-coral text-white font-bold text-lg px-8 py-4 min-h-[56px] cursor-pointer select-none
+      transition-all duration-200 ease-out
+      hover:bg-coraldeep hover:-translate-y-0.5
+      active:translate-y-0 active:scale-[0.98]
+      disabled:opacity-40 disabled:pointer-events-none;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-teal/25 bg-transparent text-teal font-bold px-6 py-3 min-h-[48px] cursor-pointer select-none
+      transition-all duration-200 ease-out
+      hover:border-teal/60 hover:bg-teal/5
+      active:scale-[0.98]
+      disabled:opacity-40 disabled:pointer-events-none;
+  }
+
+  .input-warm {
+    @apply w-full rounded-2xl border-2 border-[#D9CCAC] bg-white/70 px-5 py-3.5 text-lg text-ink placeholder:text-inksoft/60 min-h-[52px]
+      transition-colors duration-200
+      focus:border-coral focus:outline-none;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

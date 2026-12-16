@@ -1,0 +1,16 @@
+{
+  "name": "启航 · AI 课件开发前置课程",
+  "short_name": "启航",
+  "description": "AI 课件开发培训前置必修互动课程",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F0E1",
+  "theme_color": "#F5F0E1",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./apple-touch-icon.png", "sizes": "192x192", "type": "image/png" }
+  ]
+}
