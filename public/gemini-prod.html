@@ -1480,7 +1480,48 @@
       .ticket-card { box-shadow: none !important; border-color: #D8DBD6 !important; }
       .notch { background: #FFFFFF !important; }
     }
-  </style>
+  
+    /* ===== v47 移动端结构化重排（按可用宽度适配，不认机型） ===== */
+    .flow-steps { display: none; }
+    .split-h3 br, .mob-br { display: none; }
+    .redline-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .redline-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.7; color: rgba(255,255,255,0.9); }
+    .rl-n { flex: none; font-family: var(--mono, monospace); font-size: 12px; color: #E4B9A5; padding-top: 2px; }
+    @media (max-width: 520px) {
+      .navy-panel { padding: 20px 18px; }
+      .navy-panel h3 { font-size: 18px; line-height: 1.45; text-wrap: balance; }
+      .navy-panel p { font-size: 13.5px; line-height: 1.62; text-wrap: balance; }
+      .navy-panel .flow-head { display: none; }
+      .split-h3 br, .mob-br { display: inline; }
+      .flow-steps { display: grid; gap: 8px; margin: 14px 0 10px; }
+      .flow-steps.f5 { grid-template-columns: repeat(6, 1fr); }
+      .flow-steps.f5 .flow-step { grid-column: span 2; }
+      .flow-steps.f5 .flow-step:nth-child(4) { grid-column: 2 / span 2; }
+      .flow-steps.f5 .flow-step:nth-child(5) { grid-column: 4 / span 2; }
+      .flow-steps.f4 { grid-template-columns: repeat(2, 1fr); }
+      .flow-step {
+        background: rgba(255,255,255,.12);
+        border: 1px solid rgba(255,255,255,.2);
+        border-radius: 10px; padding: 8px 4px;
+        text-align: center; font-size: 14px; font-weight: 600;
+        color: #FFFFFF; line-height: 1.3;
+      }
+      .question-stage { padding: 24px 18px; }
+      .question-stage p { font-size: 17px; text-wrap: balance; }
+      .choice-grid-2 { grid-template-columns: 1fr; gap: 10px; }
+      .big-choice {
+        flex-direction: row; justify-content: flex-start;
+        gap: 12px; min-height: 58px; padding: 12px 18px;
+      }
+    }
+    @media (max-width: 390px) {
+      .flow-steps.f5 { grid-template-columns: repeat(2, 1fr); }
+      .flow-steps.f5 .flow-step { grid-column: auto !important; }
+      .flow-steps.f5 .flow-step:nth-child(5) { grid-column: 1 / -1; width: calc(50% - 4px); justify-self: center; }
+      .navy-panel h3 { font-size: 17px; }
+      .page-title { font-size: 22px; text-wrap: balance; }
+    }
+</style>
 </head>
 <body>
   <div id="app" class="app-shell"></div>
@@ -2677,7 +2718,7 @@
             <div class="notice ok">本关完成：首答正确 <strong>${st.correct} / ${total}</strong></div>
             <div class="navy-panel center">
               <div class="eyebrow">CORE PRINCIPLE</div>
-              <h3>AI 很能干，但最后一道关，永远是你。</h3>
+              <h3 class="split-h3">AI 很能干，<br>但最后一道关，永远是你</h3>
               <p>出点子、改文字、整表格交给它；定目标、做判断、负起责任由你把关。</p>
             </div>
             <div class="compare-grid">
@@ -2752,11 +2793,11 @@
             <div class="navy-panel">
               <div class="eyebrow">DATA SAFETY</div>
               <h3>三条信息安全红线</h3>
-              <ul style="margin:12px 0 0; padding-left:18px; font-size:15px; line-height:1.85; color:rgba(255,255,255,0.88)">
-                <li>个人信息、真实运行事件、内部资料——不能直接发给 AI。</li>
-                <li>统计类需求必须先删除姓名、证件号等敏感字段（脱敏）后再发。</li>
-                <li>教学演练最稳妥的做法：全部使用虚构素材。</li>
-              </ul>
+              <div class="redline-list">
+                <div class="redline-item"><span class="rl-n">01</span><span>个人信息、真实运行事件、内部资料——不能直接发给 AI。</span></div>
+                <div class="redline-item"><span class="rl-n">02</span><span>统计类需求必须先删除姓名、证件号等敏感字段（脱敏）后再发。</span></div>
+                <div class="redline-item"><span class="rl-n">03</span><span>教学演练最稳妥的做法：全部使用虚构素材。</span></div>
+              </div>
             </div>
             <div><button type="button" class="btn btn-navy" data-next="4">前往下一站 ${ICONS.arrow}</button></div>
           </section>`;
@@ -2862,7 +2903,7 @@
             </div>
             <div class="navy-panel center">
               <div class="eyebrow">ADDIE FRAMEWORK</div>
-              <h3>分析 → 设计 → 开发 → 实施 → 评估</h3>
+              <h3 class="flow-head">分析 → 设计 → 开发 → 实施 → 评估</h3><div class="flow-steps f5" aria-label="分析 设计 开发 实施 评估"><div class="flow-step">分析</div><div class="flow-step">设计</div><div class="flow-step">开发</div><div class="flow-step">实施</div><div class="flow-step">评估</div></div>
               <p>先摸清学员，再小步试做，课后收集反馈——这就是课件开发的核心闭环。</p>
             </div>
             <p class="lead-soft">接下来把这五个环节按先后顺序依次填入顶部槽位。</p>
@@ -3062,8 +3103,8 @@
             </div>
             <div class="navy-panel center">
               <div class="eyebrow">ITERATION LOOP</div>
-              <h3>提需求 → 看产出 → 挑毛病 → 再修订</h3>
-              <p>面授当天小组共创，反复做的就是这个循环。</p>
+              <h3 class="flow-head">提需求 → 看产出 → 挑毛病 → 再修订</h3><div class="flow-steps f4" aria-label="提需求 看产出 挑毛病 再修订"><div class="flow-step">提需求</div><div class="flow-step">看产出</div><div class="flow-step">挑毛病</div><div class="flow-step">再修订</div></div>
+              <p>面授当天小组共创，<br class="mob-br">反复做的就是这个循环。</p>
             </div>
             <div class="stack-sm">
               ${[
