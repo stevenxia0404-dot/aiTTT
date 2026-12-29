@@ -1148,6 +1148,7 @@
       font-weight: 600;
       letter-spacing: -0.02em;
       color: var(--accent);
+      text-align: center;
     }
     .ticket-identity {
       margin-top: 22px;
@@ -2336,10 +2337,11 @@ if (new URLSearchParams(location.search).get('devframe') === '1') {
       ctx.fillText("TRAINING MISSION", cx + cw, y + 20);
       y += 34;
 
-      ctx.textAlign = "left";
+      ctx.textAlign = "center";
       ctx.fillStyle = "#B55433";
       ctx.font = `600 60px ${FONT}`;
-      ctx.fillText("个人学习任务书", cx, y + 48);
+      ctx.fillText("个人学习任务书", cx + cw / 2, y + 48);
+      ctx.textAlign = "left";
       y += 108;
 
       ctx.fillStyle = "#7A868E";
