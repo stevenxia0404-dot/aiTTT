@@ -2275,7 +2275,7 @@
         lines: wrapChineseText(mctx, t, cw - 54)
       }));
 
-      const topStubH = 424;
+      const topStubH = 512;
       const metricGap = 20, metricTileH = 140;
       const metricsBlockH = 44 + 2 * metricTileH + metricGap;
       const tbHeights = tbBlocks.map(b => 44 + b.lines.length * 42 + 22);
@@ -2312,16 +2312,16 @@
       ctx.stroke();
 
       // 顶部票根
-      let y = cardY + 56;
+      let y = cardY + 62;
       ctx.textAlign = "left";
       ctx.fillStyle = "#7A868E";
-      ctx.font = `600 21px ${FONT}`;
+      ctx.font = `600 24px ${FONT}`;
       await new Promise(resolve => {
         const bi = new Image();
         bi.onload = () => {
           ctx.save();
           ctx.globalCompositeOperation = "multiply";
-          ctx.drawImage(bi, cx, y - 6, 182, 44);
+          ctx.drawImage(bi, cx, y - 8, 268, 65);
           ctx.restore();
           resolve();
         };
@@ -2329,15 +2329,15 @@
         bi.src = BRAND_LOCKUP;
       });
       ctx.textAlign = "right";
-      ctx.fillText("TRAINING MISSION", cx + cw, y + 20);
-      y += 34;
+      ctx.fillText("TRAINING MISSION", cx + cw, y + 30);
+      y += 48;
 
       ctx.textAlign = "center";
       ctx.fillStyle = "#B55433";
       ctx.font = `600 60px ${FONT}`;
-      ctx.fillText("个人学习任务书", cx + cw / 2, y + 80);
+      ctx.fillText("个人学习任务书", cx + cw / 2, y + 114);
       ctx.textAlign = "left";
-      y += 140;
+      y += 170;
 
       ctx.fillStyle = "#7A868E";
       ctx.font = `500 22px ${FONT}`;
