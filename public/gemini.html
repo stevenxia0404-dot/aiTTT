@@ -2474,15 +2474,15 @@ if (new URLSearchParams(location.search).get('devframe') === '1') {
       ctx.font = `400 21px ${FONT}`;
       ctx.fillText("面授当天请携带本任务书参与小组共创 · 建议发送至工作群留存", W / 2, y);
 
-      const dataUrl = canvas.toDataURL("image/png");
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.96);
       const blob = await new Promise((res, rej) =>
-        canvas.toBlob(b => (b ? res(b) : rej(new Error("toBlob failed"))), "image/png")
+        canvas.toBlob(b => (b ? res(b) : rej(new Error("toBlob failed"))), "image/jpeg", 0.96)
       );
       const safeName = course.name.replace(/[\\/:*?"<>|\s]+/g, "_");
       const safeDept = course.department.replace(/\s+/g, "");
-      const filename = `学习任务书_${safeName}_${safeDept}.png`;
+      const filename = `学习任务书_${safeName}_${safeDept}.jpg`;
       let file = null;
-      try { file = new File([blob], filename, { type: "image/png" }); } catch {}
+      try { file = new File([blob], filename, { type: "image/jpeg" }); } catch {}
       return { blob, file, dataUrl, filename };
     }
 
