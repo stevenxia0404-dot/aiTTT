@@ -1521,6 +1521,54 @@
       .navy-panel h3 { font-size: 17px; }
       .page-title { font-size: 22px; text-wrap: balance; }
     }
+
+    /* ===== v48 左下角常驻返回按钮（全站） ===== */
+    #back-fixed {
+      position: fixed;
+      left: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 40;
+      pointer-events: none;
+    }
+    .back-btn-fixed {
+      pointer-events: auto;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.92);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      color: var(--ink-soft);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.16s ease, border-color 0.16s ease;
+    }
+    .back-btn-fixed:hover { color: var(--navy); border-color: rgba(29, 53, 64, 0.24); }
+    .back-btn-fixed:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    /* ===== v48 移动端题卡结构化与能力 chip 2×2 ===== */
+    .dossier-rows { display: none; }
+    @media (max-width: 520px) {
+      .main-wrap { padding-bottom: 84px; }
+      .ai4-chips { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .ai4-chip { font-size: 12px; padding: 6px 8px; justify-self: stretch; white-space: nowrap; }
+      .dossier-card .dossier-inline { display: none; }
+      .dossier-rows { display: flex; flex-direction: column; gap: 8px; }
+      .dossier-row {
+        display: flex; align-items: baseline; gap: 10px;
+        font-size: 14.5px; font-weight: 600; color: var(--navy); line-height: 1.5;
+      }
+      .dossier-row span:first-child {
+        flex: none; width: 68px; font-size: 12.5px; font-weight: 500; color: var(--ink-soft);
+      }
+      .dossier-row span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    }
+    @media (min-width: 640px) {
+      .main-wrap { padding-bottom: 92px; }
+    }
 </style>
 </head>
 <body>
@@ -1560,6 +1608,7 @@
         {
           id: "r1", shortLabel: "个人证件信息",
           material: "学员王丽，身份证号 320***********1234，联系电话 138****5678",
+          materialRows: [["学员", "王丽"], ["身份证号", "320***********1234"], ["联系电话", "138****5678"]],
           context: "你想让 AI 帮你整理一份学员报名信息表，直接把登记表拍照识别出的文字贴给它。",
           answer: "no",
           explain: "姓名＋证件号＋电话，是最典型的个人敏感信息。无论多方便，这类信息都不能发给 AI 工具。"
@@ -2567,7 +2616,6 @@
           <div class="topbar-inner">
             <div class="topbar-row">
               <div class="topbar-left">
-                <button type="button" id="btn-prev-station" class="back-btn">${currentStation === 1 ? "← 返回封面" : "← 上一站"}</button>
                 <div class="brand">
                   <img class="brand-lockup" src="${BRAND_LOCKUP}" alt="${esc(CONFIG.COURSE_TITLE)} · AI COURSE DEVELOPMENT" />
                 </div>
@@ -2776,6 +2824,12 @@
           </section>`;
     }
 
+    function renderDossier(sc) {
+      if (!sc.materialRows) return `<p>${esc(sc.material)}</p>`;
+      return `<p class="dossier-inline">${esc(sc.material)}</p>
+        <div class="dossier-rows">${sc.materialRows.map(r => `<div class="dossier-row"><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join("")}</div>`;
+    }
+
     function renderStation3() {
       const m = CONFIG.STATIONS[2];
       const st = ui.s3;
@@ -2824,7 +2878,7 @@
           <div style="display:flex; justify-content:flex-end; font-size:13.5px; color:var(--ink-soft)">
             <span class="tabular" style="color:var(--navy); font-weight:600">第 ${st.idx + 1} / ${total} 关</span>
           </div>
-          <div class="dossier-card"><p>${esc(sc.material)}</p></div>
+          <div class="dossier-card">${renderDossier(sc)}</div>
           <p class="lead-soft">${esc(sc.context)}</p>
           <div class="stack-sm">
             ${opts.map(o => {
@@ -3362,7 +3416,7 @@
       let stageSlot = document.getElementById("stage-slot");
       let toastLayer = document.getElementById("toast-layer");
       if (!topSlot || !stageSlot || !toastLayer) {
-        app.innerHTML = `<div id="topbar-slot"></div><div id="stage-slot"></div><div id="toast-layer" class="toast-host" role="status" aria-live="polite"></div>`;
+        app.innerHTML = `<div id="topbar-slot"></div><div id="stage-slot"></div><div id="back-fixed"></div><div id="toast-layer" class="toast-host" role="status" aria-live="polite"></div>`;
         topSlot = document.getElementById("topbar-slot");
         stageSlot = document.getElementById("stage-slot");
         toastLayer = document.getElementById("toast-layer");
@@ -3375,6 +3429,16 @@
       if (topSlot.dataset.sig !== topSig) {
         topSlot.innerHTML = showCover ? "" : renderTopbar();
         topSlot.dataset.sig = topSig;
+      }
+
+      // 左下角返回按钮：全站固定，仅在站点/封面状态变化时更新，站内答题不重建
+      const backSlot = document.getElementById("back-fixed");
+      if (backSlot) {
+        const backLabel = showCover ? "" : (currentStation === 1 ? "← 返回封面" : "← 上一站");
+        if (backSlot.dataset.label !== backLabel) {
+          backSlot.innerHTML = backLabel ? `<button type="button" id="btn-prev-station" class="back-btn-fixed">${backLabel}</button>` : "";
+          backSlot.dataset.label = backLabel;
+        }
       }
 
       if (showCover) {
