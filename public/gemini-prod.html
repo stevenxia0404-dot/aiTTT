@@ -197,36 +197,6 @@
     .user-chip .grp-learner { color: var(--accent); font-weight: 600; }
     .user-chip .grp-observer { color: var(--ink-soft); font-weight: 600; }
 
-    .demo-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px dashed var(--border-strong);
-      background: transparent;
-      color: var(--ink-muted);
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s var(--ease);
-    }
-    .demo-toggle:hover { border-color: var(--ink-soft); color: var(--ink-soft); }
-    .demo-toggle.active {
-      border-style: solid;
-      border-color: var(--amber);
-      background: var(--amber-soft);
-      color: var(--amber);
-      font-weight: 600;
-    }
-    .demo-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--border-strong);
-    }
-    .demo-toggle.active .demo-dot { background: var(--amber); }
-
     /* 6 站迷你航线带（首页地图视觉的紧凑版） */
     .stepper-wrap { margin-top: 8px; }
     .mini-route {
@@ -1871,7 +1841,7 @@
 
       const basePaths = segments.map(s => `<path d="${s.d}" fill="none" stroke="#C4CDD1" stroke-width="1.6" stroke-dasharray="4 5" stroke-linecap="round"/>`).join("");
       const activePaths = segments.map((s, i) => {
-        const passed = demoJumpMode ? i < currentStation - 1 : i < furthest - 1;
+        const passed = i < furthest - 1;
         return passed ? `<path d="${s.d}" fill="none" stroke="#1D3540" stroke-width="2" stroke-linecap="round"/>` : "";
       }).join("");
 
@@ -1902,7 +1872,7 @@
       const nodesSvg = pts.map((st, idx) => {
         const isDone = doneArr.includes(st.id);
         const isCur = st.id === currentStation && !showCover;
-        const unlocked = demoJumpMode || st.id <= furthest;
+        const unlocked = st.id <= furthest;
         const labelY = st.labelPos === "above" ? st.y - 26 : st.y + 34;
         const halo = animate ? `
           <g class="map-arrival-halo" style="--halo-name:arriveLoop${idx}">
@@ -1929,7 +1899,7 @@
       }).join("");
 
       const mobileLegend = pts.map(st => {
-        const unlocked = demoJumpMode || st.id <= furthest;
+        const unlocked = st.id <= furthest;
         const isCur = st.id === currentStation;
         return `
           <button type="button" class="legend-item ${unlocked ? "clickable" : ""} ${isCur ? "current" : ""}" data-goto="${st.id}" ${unlocked ? "" : "disabled"}>
@@ -2033,7 +2003,6 @@
     let course = loadState();
     let currentStation = course ? Math.min(Math.max(1, course.furthest), 6) : 1;
     let showCover = !course;
-    let demoJumpMode = false;
     let showResetModal = false;
     let showPosterModal = false;
     let posterAsset = null;
@@ -2573,7 +2542,7 @@
 
       const basePaths = segs.map(s => `<path d="${s.d}" fill="none" stroke="#C4CDD1" stroke-width="1.4" stroke-dasharray="3 4" stroke-linecap="round"/>`).join("");
       const activePaths = segs.map((s, i) => {
-        const passed = demoJumpMode ? i < currentStation - 1 : i < furthest - 1;
+        const passed = i < furthest - 1;
         return passed ? `<path d="${s.d}" fill="none" stroke="#1D3540" stroke-width="1.9" stroke-linecap="round"/>` : "";
       }).join("");
       const activeSeg = segs[Math.min(Math.max(0, currentStation - 1), segs.length - 1)];
@@ -2582,7 +2551,7 @@
       const nodesSvg = nodes.map((st, i) => {
         const isDone = doneArr.includes(st.id);
         const isCur = st.id === currentStation;
-        const unlocked = demoJumpMode || st.id <= furthest;
+        const unlocked = st.id <= furthest;
         const cy = st.y + 24;
         return `
           <g class="mr-node ${unlocked ? "clickable" : ""}" ${unlocked ? `data-goto="${st.id}" role="button" tabindex="0"` : ""} aria-label="第 ${st.id} 站 ${esc(st.name)}">
@@ -2624,10 +2593,6 @@
               </div>
               <div class="topbar-right">
                 ${course ? `<span class="user-chip"><span>${esc(course.name)}</span><span>·</span><span class="grp-learner">${esc(course.department)}</span></span>` : ""}
-                <button type="button" id="btn-demo-jump" class="demo-toggle ${demoJumpMode ? "active" : ""}">
-                  <span class="demo-dot"></span>
-                  <span>演示态：自由跳站</span>
-                </button>
               </div>
             </div>
             ${routeNav}
@@ -2661,7 +2626,7 @@
       const m = CONFIG.STATIONS[0];
       const idInfo = resolveUserIdentity(ui.s1.name);
 
-      const loginSection = course && !demoJumpMode ? `
+      const loginSection = course ? `
         <div class="tint-box stack-md">
           <p class="lead">欢迎回来，<strong>${esc(course.name)}</strong>（${esc(course.department)}）。学习进度已自动保存在本机，随时可以继续。</p>
           <div class="btn-row">
@@ -3427,7 +3392,7 @@
       // 顶栏只在这些因素变化时才重建；站内答题不动顶栏，航线动画不会重播
       const topSig = showCover
         ? "cover"
-        : [currentStation, demoJumpMode, course ? course.name : "", course ? course.department : ""].join("|");
+        : [currentStation, course ? course.name : "", course ? course.department : ""].join("|");
       if (topSlot.dataset.sig !== topSig) {
         topSlot.innerHTML = showCover ? "" : renderTopbar();
         topSlot.dataset.sig = topSig;
@@ -3493,16 +3458,12 @@
       const coverStart = document.getElementById("cover-start");
       if (coverStart) coverStart.onclick = () => fadeNav(() => { showCover = false; render("nav"); });
 
-      const demoBtn = document.getElementById("btn-demo-jump");
-      if (demoBtn) demoBtn.onclick = () => { demoJumpMode = !demoJumpMode; render(); };
-
       document.querySelectorAll("[data-goto]").forEach(el => {
         el.onclick = () => {
           el.blur();
           const target = Number(el.dataset.goto);
           const furthest = course ? course.furthest : 1;
-          if (!demoJumpMode && target > furthest) return;
-          if (!course && demoJumpMode && target > 1) ensureDemoUser();
+          if (target > furthest) return;
           gotoStation(target);
         };
       });
