@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课程标志 · 3D 模型与矢量标志预览</title>
+<style>
+  :root{--canvas:#F6F7F5;--surface:#FFFFFF;--border:#E6E5E0;--navy:#1D3540;--accent:#B55433;--ink-soft:#5C6870;--ink-muted:#7A868E;
+        --font:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei UI",-apple-system,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--canvas);font-family:var(--font);color:var(--navy);padding:24px}
+  .wrap{max-width:1280px;margin:0 auto}
+  h1{margin:0 0 4px;font-size:20px;font-weight:600}
+  .sub{margin:0 0 18px;font-size:12.5px;color:var(--ink-muted)}
+  .grid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;align-items:start}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+  .card-head{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .card-head b{font-size:14px}
+  .card-head span{font-size:11.5px;color:var(--ink-muted)}
+  #stage{height:min(70vh,640px);min-height:380px;background:radial-gradient(at 50% 35%,#FFFFFF,#EDF1F3 75%);position:relative}
+  #stage canvas{display:block;width:100%;height:100%}
+  .bar{display:flex;gap:8px;flex-wrap:wrap}
+  button{font-family:var(--font);font-size:12px;font-weight:600;border:1px solid var(--border);
+         background:var(--surface);color:var(--navy);border-radius:8px;padding:6px 12px;cursor:pointer}
+  button:hover{border-color:var(--navy)}
+  button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .svg-stage{min-height:300px;display:grid;place-items:center;padding:30px;
+             background:radial-gradient(at 50% 40%,#FFFFFF,#F1F4F3 78%)}
+  .svg-stage img{width:180px;height:180px;object-fit:contain;filter:drop-shadow(0 12px 20px rgba(11,35,67,.12))}
+  .info{padding:16px 18px;border-top:1px solid var(--border);font-size:12.5px;color:var(--ink-soft);line-height:1.8}
+  .info b{color:var(--navy)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{font-size:11px;background:#EDF1F3;color:var(--navy);padding:3px 10px;border-radius:99px}
+  .chip.red{background:#FBF1EC;color:var(--accent)}
+  .hint{padding:10px 18px;border-top:1px solid var(--border);font-size:11.5px;color:var(--ink-muted)}
+  #status{padding:12px 18px;font-size:12.5px;color:var(--ink-muted)}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}#stage{height:420px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>课程标志 · 3D 模型与矢量标志</h1>
+  <p class="sub">R1_三层平转_重建.glb · 课程标志.svg &nbsp;|&nbsp; 拖拽旋转 · 滚轮缩放 · 可播放「Double turn」平转动画</p>
+  <div class="grid">
+    <div class="card">
+      <div class="card-head">
+        <div><b>R1_三层平转_重建.glb</b> <span>glTF 2.0 · 148 KB</span></div>
+        <div class="bar">
+          <button id="btn-anim" class="on">动画：播放</button>
+          <button id="btn-spin">自动旋转</button>
+          <button id="btn-reset">重置视角</button>
+        </div>
+      </div>
+      <div id="stage"><div id="status">正在加载 3D 模型…</div></div>
+      <div class="info">
+        <b>结构</b>：三层平转（Left / Middle / A，每层 Back · Core · Face）+ Signal red 圆点<br>
+        <b>材质</b>：Satin silver · Navy · Signal red
+        <div class="chips"><span class="chip">14 节点</span><span class="chip">10 网格</span><span class="chip red">动画 Double turn</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><b>课程标志.svg</b><span>490 × 480 · 矢量</span></div>
+      <div class="svg-stage"><img src="./logo.svg" alt="课程标志"></div>
+      <div class="info"><b>配色</b>：深蓝 #0B2343 · 信号红 #E21132</div>
+      <div class="hint">与上方 3D 模型的「A」字三层结构及红点相对应。</div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./bundle.js"></script>
+</body>
+</html>

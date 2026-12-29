@@ -76,6 +76,8 @@ const markKey = (m: DevMark) => `${m.component || m.tag}|${m.selector}`;
 
 /** 备注存哪 */
 const NOTES_KEY = 'devframe.notes.v1';
+/** 标注条目存档：跨页、跨 iframe 重载不丢，按 markKey 去重 */
+const ARCHIVE_KEY = 'devframe.archive.v1';
 
 
 /**
@@ -144,6 +146,10 @@ export default function DevFrame() {
 
   // ---------- 模式 ----------
   const [mode, setMode] = useState<Mode>('mobile');
+  /** iframe 预览目标：默认 gemini2 版，?src= 可覆盖（如 ?src=/ 切回 React 版） */
+  const [previewSrc, setPreviewSrc] = useState<string>('/gemini.html');
+  // 时间戳：iframe 的 key/src 都绑它，点「刷新」更新即强制重新挂载、拉最新静态文件
+  const [mountStamp, setMountStamp] = useState(() => Date.now());
 
   // ---------- 移动端 ----------
   const [deviceId, setDeviceId] = useState('ip14pro');
@@ -170,8 +176,11 @@ export default function DevFrame() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   /** app 里的标注器现在开着没 */
   const [inspectorOn, setInspectorOn] = useState(false);
-  /** 已标记的元素 —— 直接读 iframe 里的 window.__marks（同源，能读） */
+  /** 当前 iframe 里的标注 —— 直接读 window.__marks（同源，能读） */
   const [marks, setMarks] = useState<DevMark[]>([]);
+  /** 跨页累积存档 —— 按 markKey 索引，刷新 iframe 后依然在 */
+  const [archive, setArchive] = useState<Record<string, DevMark>>({});
+  const [archiveReady, setArchiveReady] = useState(false);
 
   // ---------- 其他 ----------
   const [clock, setClock] = useState('');
@@ -316,6 +325,10 @@ export default function DevFrame() {
       : '';
     const q = new URLSearchParams(hashQuery || window.location.search.slice(1));
 
+    // 预览目标：?src=/gemini.html 可切到别的页面，默认当前应用根
+    const previewSrc = q.get('src');
+    if (previewSrc && previewSrc.startsWith('/')) setPreviewSrc(previewSrc);
+
     // 先读 localStorage
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -364,6 +377,20 @@ export default function DevFrame() {
     } catch { /* 存不下就算了 */ }
   }, [ready, mode, deviceId, landscape, customW, customH, desktopPreset, zoomMode, zoom]);
 
+  // ---------- 标注存档：外层持久化，iframe 重载也不丢 ----------
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(ARCHIVE_KEY);
+      if (raw) setArchive(JSON.parse(raw));
+    } catch { /* 存档坏了就当没有 */ }
+    setArchiveReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!archiveReady) return;
+    try { localStorage.setItem(ARCHIVE_KEY, JSON.stringify(archive)); } catch { /* 存不下就算了 */ }
+  }, [archiveReady, archive]);
+
   // ---------- 缩放操作 ----------
   // zoom 一律是**百分比**（25~300），scale 才是倍率。
   const setManualZoom = useCallback((pct: number) => {
@@ -384,10 +411,23 @@ export default function DevFrame() {
     const read = () => {
       const w = iframeRef.current?.contentWindow as (Window & { __marks?: DevMark[] }) | null;
       const m = w?.__marks;
-      setMarks(prev => {
-        const next = m || [];
-        return prev.length === next.length ? prev : next;
-      });
+      const next = m || [];
+      setMarks(prev => prev.length === next.length ? prev : next);
+      // 并入跨页存档：新标的条目留下来，旧条目不因 iframe 重载而消失
+      if (next.length) {
+        setArchive(prev => {
+          let changed = false;
+          const out = { ...prev };
+          for (const mk of next) {
+            const k = markKey(mk);
+            if (!out[k] || JSON.stringify(out[k]) !== JSON.stringify(mk)) {
+              out[k] = mk;
+              changed = true;
+            }
+          }
+          return changed ? out : prev;
+        });
+      }
     };
     read();
     const t = setInterval(read, 600);
@@ -416,13 +456,20 @@ export default function DevFrame() {
   const clearMarks = useCallback(() => {
     iframeRef.current?.contentWindow?.postMessage({ type: 'dev:clear-marks' }, '*');
     setMarks([]);
+    setArchive({});
   }, []);
 
-  /** 删掉第 n 条标注 —— 标错了要能单独撤 */
-  const deleteMark = useCallback((n: number) => {
-    iframeRef.current?.contentWindow?.postMessage({ type: 'dev:delete-mark', n }, '*');
-    setMarks(prev => prev.filter(m => m.n !== n));
-  }, []);
+  /** 按 markKey 删一条 —— 跨页序号会重复，不能靠 n 认条目 */
+  const deleteMark = useCallback((key: string) => {
+    setArchive(prev => {
+      if (!(key in prev)) return prev;
+      const out = { ...prev };
+      delete out[key];
+      return out;
+    });
+    const cur = marks.find(m => markKey(m) === key);
+    if (cur) iframeRef.current?.contentWindow?.postMessage({ type: 'dev:delete-mark', n: cur.n }, '*');
+  }, [marks]);
 
   // ---------- 快捷键 ----------
   useEffect(() => {
@@ -506,6 +553,15 @@ export default function DevFrame() {
             设置
           </button>
 
+          {/* 刷新预览：改完代码后点一下，iframe 重新挂载拉最新版本 */}
+          <button
+            onClick={() => setMountStamp(Date.now())}
+            className="h-6 px-2.5 rounded text-[11px] leading-none text-[#5C5C5C] border border-[#E8E4DF] hover:border-[#C9C5BF] hover:bg-[#F7F5F2]"
+            title="重新加载预览（改完代码后点它看最新）"
+          >
+            刷新
+          </button>
+
           {/* 标注收集箱 */}
           <button
             onClick={() => setDrawerOpen(v => !v)}
@@ -517,9 +573,9 @@ export default function DevFrame() {
             title="标注收集箱"
           >
             标注
-            {marks.length > 0 && (
+            {Object.keys(archive).length > 0 && (
               <span className="ml-1 inline-block min-w-[14px] px-1 rounded-full bg-[#ED6A3B] text-white text-[9px] leading-[14px] align-middle">
-                {marks.length}
+                {Object.keys(archive).length}
               </span>
             )}
           </button>
@@ -583,7 +639,8 @@ export default function DevFrame() {
                 {/* 状态栏压在内容上时，网页占满全屏；否则网页从状态栏下面开始 */}
                 <iframe
                   ref={iframeRef}
-                  src="/"
+                  key={mountStamp}
+                  src={`${previewSrc}${previewSrc.includes('?') ? '&' : '?'}devframe=1&_cb=${mountStamp}`}
                   title="设备画布"
                   onLoad={() => { injectSafeArea(); setTimeout(injectSafeArea, 400); notifyHost(); setTimeout(notifyHost, 500); }}
                   style={{
@@ -667,7 +724,7 @@ export default function DevFrame() {
           否则一打开收集箱，手机就被挤小了，看标注反而费劲。 */}
       {drawerOpen && (
         <MarkDrawer
-          marks={marks}
+          marks={Object.values(archive).sort((a, b) => a.n - b.n)}
           inspectorOn={inspectorOn}
           onToggleInspector={toggleInspector}
           onClear={clearMarks}
@@ -719,14 +776,14 @@ function MarkDrawer({
   inspectorOn: boolean;
   onToggleInspector: () => void;
   onClear: () => void;
-  onDeleteMark: (n: number) => void;
+  onDeleteMark: (key: string) => void;
   onClose: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  /** 刚复制的是第几条 —— 在条目上给个 ✓ */
-  const [copiedOne, setCopiedOne] = useState<number | null>(null);
+  /** 刚复制的是哪条 —— 在条目上给个 ✓ */
+  const [copiedOne, setCopiedOne] = useState<string | null>(null);
   /** 哪一条展开了 HTML */
-  const [openHtml, setOpenHtml] = useState<number | null>(null);
+  const [openHtml, setOpenHtml] = useState<string | null>(null);
   /** 通道状态：复制 / 发给我 / 导出，各自成功失败都要有明确反馈 */
   const [sendState, setSendState] = useState<'idle' | 'copied' | 'copyFailed' | 'sent' | 'sendFailed'>('idle');
 
@@ -776,10 +833,11 @@ function MarkDrawer({
   };
   const copyOne = async (m: DevMark) => {
     try {
-      const full = payload.find(p => p.n === m.n) || m;
+      const full = payload.find(p => markKey(p) === markKey(m)) || m;
       await navigator.clipboard.writeText(JSON.stringify(full, null, 2));
-      setCopiedOne(m.n);
-      setTimeout(() => setCopiedOne(c => (c === m.n ? null : c)), 1500);
+      const k = markKey(m);
+      setCopiedOne(k);
+      setTimeout(() => setCopiedOne(c => (c === k ? null : c)), 1500);
     } catch {
       setSendState('copyFailed');
     }
@@ -822,19 +880,16 @@ function MarkDrawer({
     }
   };
 
-  /** 删掉第 n 条 —— 备注也跟着删（这条都没了，备注留着没意义） */
-  const deleteMark = (n: number) => {
-    const m = marks.find(x => x.n === n);
-    if (m) {
-      const k = markKey(m);
-      setNotes(prev => {
-        if (!(k in prev)) return prev;
-        const next = { ...prev };
-        delete next[k];
-        return next;
-      });
-    }
-    onDeleteMark(n);
+  /** 删掉一条 —— 备注也跟着删（这条都没了，备注留着没意义） */
+  const deleteMark = (m: DevMark) => {
+    const k = markKey(m);
+    setNotes(prev => {
+      if (!(k in prev)) return prev;
+      const next = { ...prev };
+      delete next[k];
+      return next;
+    });
+    onDeleteMark(k);
   };
 
   return (
@@ -874,8 +929,8 @@ function MarkDrawer({
         </button>
         <p className="mt-1.5 text-[11px] text-[#8A8A8A] leading-relaxed">
           {inspectorOn
-            ? '点画面里的元素标记，每条下面写一句「想怎么改」，最后「发给我」一次带走。'
-            : '开了之后点画面里的元素，会记下组件名、选择器、坐标、样式。'}
+            ? '点元素标记、写备注；开着标注也能直接点站点换页，标完「发给我」一次带走全部。'
+            : '开了之后点画面里的元素，会记下组件名、选择器、坐标、样式；跨页累积不丢。'}
         </p>
       </div>
 
@@ -888,11 +943,13 @@ function MarkDrawer({
           </div>
         ) : (
           <div className="divide-y divide-[#F3F1ED]">
-            {marks.map(m => {
-              const htmlOpen = openHtml === m.n;
-              const justCopied = copiedOne === m.n;
+            {marks.map((m, idx) => {
+              const k = markKey(m);
+              const seq = idx + 1;
+              const htmlOpen = openHtml === k;
+              const justCopied = copiedOne === k;
               return (
-                <div key={m.n} className="px-3 py-2 relative">
+                <div key={k} className="px-3 py-2 relative">
                   {/* 点条目 = 复制这一条 */}
                   <button
                     onClick={() => copyOne(m)}
@@ -900,7 +957,7 @@ function MarkDrawer({
                     title="点这条复制这一条的完整信息"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-mono text-[#ED6A3B] bg-[#ED6A3B]/10 rounded px-1">{m.n}</span>
+                      <span className="text-[10px] font-mono text-[#ED6A3B] bg-[#ED6A3B]/10 rounded px-1">{seq}</span>
                       <span className="text-[12px] font-medium text-[#1C1C1C] truncate">
                         {m.component || m.tag}
                       </span>
@@ -925,10 +982,10 @@ function MarkDrawer({
                       绝对定位在右上角，**不能套在上面的 button 里** ——
                       button 套 button 是非法 HTML，会报水合错误。 */}
                   <button
-                    onClick={() => deleteMark(m.n)}
+                    onClick={() => deleteMark(m)}
                     className="absolute top-2 right-2 w-5 h-5 rounded text-[13px] leading-none text-[#C0BDB8] hover:bg-[#ED6A3B]/10 hover:text-[#ED6A3B] transition-colors"
-                    title={`删掉第 ${m.n} 条`}
-                    aria-label={`删掉第 ${m.n} 条`}
+                    title="删掉这条"
+                    aria-label="删掉这条"
                   >
                     ×
                   </button>
@@ -936,7 +993,7 @@ function MarkDrawer({
                   {/* 看源码 —— 不用复制出去就能瞄一眼 */}
                   <div className="mt-1 pr-6">
                     <button
-                      onClick={() => setOpenHtml(htmlOpen ? null : m.n)}
+                      onClick={() => setOpenHtml(htmlOpen ? null : k)}
                       className="text-[10px] text-[#8A8A8A] hover:text-[#ED6A3B] transition-colors"
                     >
                       {htmlOpen ? '收起 HTML ▴' : '看 HTML ▾'}
@@ -961,7 +1018,7 @@ function MarkDrawer({
                     }}
                     rows={1}
                     placeholder="这条想怎么改？（可留空）"
-                    aria-label={`第 ${m.n} 条的备注`}
+                    aria-label={`第 ${seq} 条的备注`}
                     className="mt-1.5 w-full rounded-lg border border-[#E8E4DF] bg-[#FBFAF8] px-2 py-1.5 text-[11px] leading-[1.5] text-[#1C1C1C] placeholder:text-[#B4B2A9] outline-none focus:border-[#ED6A3B] resize-none overflow-y-auto"
                   />
                 </div>
@@ -1016,7 +1073,7 @@ function MarkDrawer({
             导出 JSON 文件
           </button>
           <button
-            onClick={onClear}
+            onClick={() => { setNotes({}); onClear(); }}
             disabled={marks.length === 0}
             className="text-[10px] text-[#8A8A8A] hover:text-[#E24B4A] disabled:opacity-40 transition-colors"
           >

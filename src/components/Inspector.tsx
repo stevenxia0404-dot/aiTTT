@@ -51,6 +51,9 @@ declare global {
   }
 }
 
+/** 导航控件：标注模式开着时点它们要放行，否则换页得先关标注再开 */
+const NAV_BYPASS = '[data-goto], #cover-start, #btn-demo-jump, #btn-open-reset, #s2-intro-start, #s2-intro-skip, #s2-review-intro, #btn-prev-station';
+
 const STYLE_KEYS: (keyof MarkStyle)[] = [
   'color', 'background', 'fontSize', 'fontWeight', 'lineHeight', 'borderRadius',
   'padding', 'margin', 'border', 'boxShadow', 'display', 'flexDirection', 'gap', 'opacity',
@@ -221,10 +224,13 @@ export default function Inspector() {
     };
 
     const onClick = (e: MouseEvent) => {
+      const el = e.target as Element;
+      if (!el || el === document.body) return;
+      // 站点导航放行：开着标注也能直接点下一站，且不会把导航记成标注
+      if (el.closest(NAV_BYPASS)) return;
       e.preventDefault();
       e.stopPropagation();
-      const el = e.target as Element;
-      if (el && el !== document.body) addMark(el);
+      addMark(el);
     };
 
     document.addEventListener('mousemove', onMove, true);
