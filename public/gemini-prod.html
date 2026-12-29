@@ -1143,7 +1143,7 @@
       letter-spacing: 0.06em;
     }
     .ticket-title {
-      margin: 6px 0 0;
+      margin: 26px 0 0;
       font-size: 32px;
       font-weight: 600;
       letter-spacing: -0.02em;
@@ -2275,7 +2275,7 @@
         lines: wrapChineseText(mctx, t, cw - 54)
       }));
 
-      const topStubH = 398;
+      const topStubH = 424;
       const metricGap = 20, metricTileH = 140;
       const metricsBlockH = 44 + 2 * metricTileH + metricGap;
       const tbHeights = tbBlocks.map(b => 44 + b.lines.length * 42 + 22);
@@ -2335,9 +2335,9 @@
       ctx.textAlign = "center";
       ctx.fillStyle = "#B55433";
       ctx.font = `600 60px ${FONT}`;
-      ctx.fillText("个人学习任务书", cx + cw / 2, y + 48);
+      ctx.fillText("个人学习任务书", cx + cw / 2, y + 80);
       ctx.textAlign = "left";
-      y += 108;
+      y += 140;
 
       ctx.fillStyle = "#7A868E";
       ctx.font = `500 22px ${FONT}`;
