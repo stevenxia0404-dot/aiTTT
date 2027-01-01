@@ -2339,8 +2339,7 @@
       const tbBlockH = 44 + tbHeights.reduce((a, b) => a + b, 0) + (tbBlocks.length - 1) * 14;
       const checkHeights = checkBlocks.map(b => Math.max(38, b.lines.length * 36 + 6));
       const checkBlockH = 44 + checkHeights.reduce((a, b) => a + b, 0) + (checkBlocks.length - 1) * 14;
-      const footerH = 104;
-      const cardH = topStubH + 46 + metricsBlockH + 46 + tbBlockH + 46 + checkBlockH + 38 + footerH;
+      const cardH = topStubH + 46 + metricsBlockH + 46 + tbBlockH + 46 + checkBlockH + 38;
       const totalH = P + cardH + P;
       const tearY = cardY + topStubH;
 
@@ -2550,20 +2549,6 @@
         b.lines.forEach((line, li) => ctx.fillText(line, cx + 42, y + 26 + li * 36));
         y += ch + (i < checkBlocks.length - 1 ? 14 : 0);
       });
-
-      // 页脚
-      y += 38;
-      ctx.beginPath();
-      ctx.moveTo(cx, y);
-      ctx.lineTo(cx + cw, y);
-      ctx.strokeStyle = "#E2E4DF";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      y += 44;
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#7A868E";
-      ctx.font = `400 21px ${FONT}`;
-      ctx.fillText("面授当天请携带本任务书参与小组共创 · 建议发送至工作群留存", W / 2, y);
 
       const dataUrl = canvas.toDataURL("image/jpeg", 0.96);
       const blob = await new Promise((res, rej) =>
@@ -3367,7 +3352,7 @@
           </article>
 
           <div class="no-print stack-sm">
-            <button type="button" id="btn-save-poster" class="btn btn-accent btn-block" ${posterAsset ? "" : "disabled"}>${ICONS.download} ${posterAsset ? "保存 / 转发任务书图片" : "生成海报中…"}</button>
+            <button type="button" id="btn-save-poster" class="btn btn-accent btn-block" ${posterAsset ? "" : "disabled"}>${ICONS.download} ${posterAsset ? "保存任务书图片" : "生成海报中…"}</button>
             ${(posterError || statusTip) ? `<p role="status" style="margin:0; text-align:center; font-size:12.5px; color:${posterError ? "var(--accent-hover)" : "var(--forest)"}">${esc(posterError || statusTip)}</p>` : ""}
             <div style="text-align:center; padding-top:4px">
               <button type="button" class="text-link" id="btn-reopen-tb">返回修改任务书</button>
