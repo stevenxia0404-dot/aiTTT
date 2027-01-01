@@ -368,6 +368,28 @@
       background: var(--tint);
       padding: 18px 20px;
     }
+    .s1-identity-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .s1-identity-info {
+      min-width: 0;
+      font-size: 15.5px;
+      line-height: 1.75;
+      color: var(--ink-muted);
+      overflow-wrap: anywhere;
+    }
+    .s1-identity-info strong { color: var(--navy); font-weight: 600; }
+    .s1-team-tag {
+      flex: none;
+      font-size: 40px;
+      font-weight: 700;
+      line-height: 50px;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
 
     /* 第 6 站任务书表单标签放大（只作用于当前页） */
     #stage-slot .main-card:has(#s6-topic) .field-label { font-size: 16px; }
@@ -1098,8 +1120,8 @@
       border-radius: 28px;
       box-shadow: var(--shadow-ticket);
     }
-    .ticket-stub { padding: 26px 24px 20px; }
-    @media (min-width: 640px) { .ticket-stub { padding: 32px 36px 24px; } }
+    .ticket-stub { padding: 30px 24px 12px; }
+    @media (min-width: 640px) { .ticket-stub { padding: 36px 36px 16px; } }
     .ticket-body { padding: 16px 24px 30px; }
     @media (min-width: 640px) { .ticket-body { padding: 18px 36px 36px; } }
 
@@ -1108,17 +1130,69 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      font-size: 12px;
-      color: var(--ink-muted);
-      letter-spacing: 0.06em;
+      letter-spacing: 0;
     }
     .ticket-title {
-      margin: 26px 0 0;
-      font-size: 32px;
+      margin: 0;
+      font-size: 18px;
       font-weight: 600;
-      letter-spacing: -0.02em;
+      color: var(--navy);
+      text-align: right;
+      white-space: nowrap;
+    }
+    @media (max-width: 380px) { .ticket-title { font-size: 16px; } }
+    .ticket-team-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 26px;
+      min-height: 54px;
+    }
+    .ticket-team {
+      font-size: clamp(30px, 8.5vw, 38px);
+      line-height: 1.15;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      font-weight: 700;
       color: var(--accent);
-      text-align: center;
+    }
+    .ticket-duration {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 14px 6px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(181, 84, 51, 0.16);
+      box-shadow: 0 2px 8px -3px rgba(29, 53, 64, 0.08), 0 1px 2px rgba(29, 53, 64, 0.03);
+      white-space: nowrap;
+    }
+    .ticket-duration .dur-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      line-height: 1.25;
+    }
+    .ticket-duration .dur-lbl {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-muted);
+    }
+    .ticket-duration .dur-val {
+      font-size: clamp(30px, 8.5vw, 38px);
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+    .ticket-duration .dur-unit {
+      font-size: clamp(15px, 4.2vw, 19px);
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+    @media (max-width: 520px) {
+      .ticket-duration .dur-lbl { font-size: 11.5px; }
     }
     .ticket-identity {
       margin-top: 22px;
@@ -1147,7 +1221,7 @@
       margin-top: 4px;
     }
     .ticket-side-meta {
-      margin-top: 7px;
+      margin-top: 18px;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -1161,7 +1235,7 @@
       .id-lbl { font-size: 11.5px; }
       .id-name { font-size: 23px; }
       .id-group { font-size: 21px; text-align: right; white-space: normal; }
-      .ticket-side-meta { font-size: 11.5px; margin-top: 6px; }
+      .ticket-side-meta { font-size: 11.5px; margin-top: 18px; }
       .ticket-side-meta .meta-time { font-size: 11px; }
     }
 
@@ -1555,6 +1629,8 @@
       APP_FLAGS: {
       },
       STORAGE_KEY: "ai_course_precourse_v3",
+      GROUPS: ["A", "B", "C", "D"],
+      ROSTER: {}, // 正式名单：{ "姓名": "A" }；名单公布后填入，未命中者显示「观察员」，不参与分组
       COURSE_TITLE: "AI 赋能课程开发",
       TOTAL_DURATION_TEXT: "约 10–15 分钟",
       STATIONS: [
@@ -1963,6 +2039,17 @@
       };
     }
 
+    function assignTeam(rawName) {
+      const name = normalizeName(rawName);
+      const hit = CONFIG.ROSTER[name];
+      if (hit && CONFIG.GROUPS.includes(hit)) return hit;
+      return "观察员";
+    }
+
+    function teamLabel(team) {
+      return team === "观察员" ? team : team + " 组";
+    }
+
     function formatDateTime(iso) {
       const d = iso ? new Date(iso) : new Date();
       const pad = n => String(n).padStart(2, "0");
@@ -1983,6 +2070,7 @@
         if (parsed && parsed.version === 3) {
           if (!parsed.department) parsed.department = parsed.group || "";
           parsed.role = "learner";
+          if (!parsed.team) parsed.team = assignTeam(parsed.name);
           return parsed;
         }
         return null;
@@ -2244,7 +2332,7 @@
         lines: wrapChineseText(mctx, t, cw - 54)
       }));
 
-      const topStubH = 512;
+      const topStubH = 742;
       const metricGap = 20, metricTileH = 140;
       const metricsBlockH = 44 + 2 * metricTileH + metricGap;
       const tbHeights = tbBlocks.map(b => 44 + b.lines.length * 42 + 22);
@@ -2280,8 +2368,7 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // 顶部票根
-      let y = cardY + 62;
+      // 顶部票根（与页面票根同比例：页面上部分坐标 × 2.727）
       ctx.textAlign = "left";
       ctx.fillStyle = "#7A868E";
       ctx.font = `600 24px ${FONT}`;
@@ -2290,54 +2377,94 @@
         bi.onload = () => {
           ctx.save();
           ctx.globalCompositeOperation = "multiply";
-          ctx.drawImage(bi, cx, y - 8, 268, 65);
+          ctx.drawImage(bi, cx, cardY + 87, 314, 77);
           ctx.restore();
           resolve();
         };
-        bi.onerror = () => { ctx.fillText(CONFIG.COURSE_TITLE, cx, y + 20); resolve(); };
+        bi.onerror = () => { ctx.fillText(CONFIG.COURSE_TITLE, cx, cardY + 145); resolve(); };
         bi.src = BRAND_LOCKUP;
       });
       ctx.textAlign = "right";
-      ctx.fillText("TRAINING MISSION", cx + cw, y + 30);
-      y += 48;
+      ctx.fillStyle = "#1D3540";
+      ctx.font = `600 48px ${FONT}`;
+      ctx.fillText("个人学习任务书", cx + cw, cardY + 167);
 
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#B55433";
-      ctx.font = `600 60px ${FONT}`;
-      ctx.fillText("个人学习任务书", cx + cw / 2, y + 114);
       ctx.textAlign = "left";
-      y += 170;
+      ctx.fillStyle = "#B55433";
+      ctx.font = `700 90px ${FONT}`;
+      ctx.fillText(teamLabel(course.team), cx, cardY + 360);
 
+      const durLbl1 = "学习", durLbl2 = "用时", durVal = String(durationMin), durUnit = "min";
+      ctx.font = `400 31px ${FONT}`;
+      const wLbl = Math.max(ctx.measureText(durLbl1).width, ctx.measureText(durLbl2).width);
+      ctx.font = `700 90px ${FONT}`;
+      const wVal = ctx.measureText(durVal).width;
+      ctx.font = `600 45px ${FONT}`;
+      const wUnit = ctx.measureText(durUnit).width;
+      const durCardW = 76 + wLbl + 24 + wVal + 20 + wUnit;
+      const durCardH = 131;
+      const durX = cx + cw - durCardW;
+      const durY = cardY + 240;
+      ctx.save();
+      ctx.shadowColor = "rgba(29, 53, 64, 0.08)";
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 3;
+      ctx.beginPath();
+      ctx.roundRect(durX, durY, durCardW, durCardH, 38);
+      ctx.fillStyle = "#FBF1EC";
+      ctx.fill();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.roundRect(durX, durY, durCardW, durCardH, 38);
+      ctx.strokeStyle = "rgba(181, 84, 51, 0.18)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const durBaseY = durY + 105;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      let tx = durX + 38;
+      ctx.font = `400 31px ${FONT}`;
       ctx.fillStyle = "#7A868E";
-      ctx.font = `500 22px ${FONT}`;
-      ctx.fillText("参训学员", cx, y + 24);
-      const nameSize = course.name.length > 6 ? 46 : 56;
+      ctx.fillText(durLbl1, tx, durBaseY - 46);
+      ctx.fillText(durLbl2, tx, durBaseY);
+      tx += wLbl + 24;
+      ctx.font = `700 90px ${FONT}`;
+      ctx.fillStyle = "#1D3540";
+      ctx.fillText(durVal, tx, durBaseY);
+      tx += wVal + 20;
+      ctx.font = `600 45px ${FONT}`;
+      ctx.fillStyle = "#5C6870";
+      ctx.fillText(durUnit, tx, durBaseY);
+      ctx.textAlign = "left";
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#7A868E";
+      ctx.font = `500 31px ${FONT}`;
+      ctx.fillText("参训学员", cx, cardY + 490);
+      const nameSize = course.name.length > 6 ? 56 : 63;
       ctx.fillStyle = "#1D3540";
       ctx.font = `600 ${nameSize}px ${FONT}`;
-      ctx.fillText(course.name, cx, y + 92);
+      ctx.fillText(course.name, cx, cardY + 580);
 
       ctx.textAlign = "right";
       ctx.fillStyle = "#7A868E";
-      ctx.font = `500 22px ${FONT}`;
-      ctx.fillText("所属部门", cx + cw, y + 24);
+      ctx.font = `500 31px ${FONT}`;
+      ctx.fillText("所属部门", cx + cw, cardY + 490);
       ctx.fillStyle = "#1D3540";
-      let deptSize = 56;
+      let deptSize = 63;
       ctx.font = `600 ${deptSize}px ${FONT}`;
       const maxDeptW = cw * 0.52;
-      while (deptSize > 26 && ctx.measureText(course.department).width > maxDeptW) {
-        deptSize -= 2;
+      while (deptSize > 42 && ctx.measureText(course.department).width > maxDeptW) {
+        deptSize -= 3;
         ctx.font = `600 ${deptSize}px ${FONT}`;
       }
-      ctx.fillText(course.department, cx + cw, y + 92);
-      ctx.fillStyle = "#5C6870";
-      ctx.font = `500 24px ${FONT}`;
-      ctx.fillText(`用时 ${durationMin} 分钟`, cx + cw, y + 132);
-      y += 160;
+      ctx.fillText(course.department, cx + cw, cardY + 580);
 
-      ctx.textAlign = "left";
+      ctx.textAlign = "right";
       ctx.fillStyle = "#7A868E";
-      ctx.font = `400 21px ${FONT}`;
-      ctx.fillText(`完成时间：${completedAtText}`, cx, y + 20);
+      ctx.font = `400 30px ${FONT}`;
+      ctx.fillText(`完成时间：${completedAtText}`, cx + cw, cardY + 675);
+      ctx.textAlign = "left";
 
       // 撕票虚线
       ctx.save();
@@ -2628,7 +2755,13 @@
 
       const loginSection = course ? `
         <div class="tint-box stack-md">
-          <p class="lead">欢迎回来，<strong>${esc(course.name)}</strong>（${esc(course.department)}）。学习进度已自动保存在本机，随时可以继续。</p>
+          <div class="s1-identity-row">
+            <div class="s1-identity-info">
+              <div>姓名：<strong>${esc(course.name)}</strong></div>
+              <div>部门：${esc(course.department)}</div>
+            </div>
+            <div class="s1-team-tag">${esc(teamLabel(course.team))}</div>
+          </div>
           <div class="btn-row">
             <button type="button" class="btn btn-accent" id="s1-continue">继续学习 ${ICONS.arrow}</button>
             <button type="button" class="btn btn-ghost btn-sm" id="s1-switch-user">更换信息</button>
@@ -3158,9 +3291,12 @@
             <div class="ticket-stub">
               <div class="ticket-meta">
                 <img class="ticket-lockup" src="${BRAND_LOCKUP}" alt="${esc(CONFIG.COURSE_TITLE)}" />
-                <span class="tabular">TRAINING MISSION</span>
+                <span class="ticket-title">个人学习任务书</span>
               </div>
-              <h2 class="ticket-title">个人学习任务书</h2>
+              <div class="ticket-team-row">
+                <div class="ticket-team">${esc(teamLabel(course.team))}</div>
+                <div class="ticket-duration"><span class="dur-stack"><span class="dur-lbl">学习</span><span class="dur-lbl">用时</span></span><span class="dur-val">${durationMin}</span><span class="dur-unit">min</span></div>
+              </div>
 
               <div class="ticket-identity">
                 <div class="id-col-left">
@@ -3171,7 +3307,6 @@
                   <div class="id-lbl">所属部门</div>
                   <div class="id-group learner">${esc(course.department)}</div>
                   <div class="ticket-side-meta">
-                    <div class="tabular">用时 ${durationMin} 分钟</div>
                     <div class="tabular meta-time">完成时间：${esc(completedAtText)}</div>
                   </div>
                 </div>
@@ -3538,13 +3673,14 @@
           version: 3,
           name: info.name,
           department: info.department,
+          team: assignTeam(info.name),
           role: "learner",
           startedAt: new Date().toISOString(),
           furthest: 2,
           completed: [1],
           results: {}
         });
-        gotoStation(2);
+        render();
       };
 
       // 第 2 站
